@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Nodes Editor</title>
+<style>
+:root { color-scheme: dark; --fondo: #0b0b0b; --panel: #1f1f1f; --hundido: #121212; --campo: #2b2b2b; --linea: #3a3a3a; --texto: #dcdcdc; --suave: #8c8c8c; --marca: #c9a227; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; display: flex; font: 13px "Segoe UI", system-ui, sans-serif; background: var(--fondo); color: var(--texto); overflow: hidden; user-select: none; }
+button, input, select, textarea { font: inherit; color: inherit; background: var(--campo); border: 1px solid var(--linea); border-radius: 2px; padding: 4px 9px; min-height: 28px; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { background: #383838; }
+button:disabled { opacity: .35; cursor: default; }
+button.on { background: #e2e2e2; border-color: #e2e2e2; color: #111; }
+button svg { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+input, textarea { user-select: text; background: var(--hundido); }
+input:focus, textarea:focus, select:focus { outline: 1px solid var(--marca); outline-offset: -1px; }
+input[type=number] { width: 96px; }
+input[type=color] { width: 40px; padding: 2px; }
+input[type=checkbox] { min-height: 0; width: 15px; height: 15px; accent-color: var(--marca); }
+input[type=range] { flex: 1; padding: 0; border: 0; background: none; accent-color: var(--marca); }
+textarea { width: 100%; font: 12px Consolas, monospace; resize: vertical; }
+h3 { margin: 14px 0 6px; font: bold 13px Consolas, monospace; color: #fff; }
+h3:first-child { margin-top: 0; }
+
+aside { width: 384px; flex: none; display: flex; flex-direction: column; background: var(--panel); border-right: 1px solid #000; min-height: 0; }
+header { display: flex; align-items: center; gap: 4px; padding: 8px; background: var(--hundido); }
+header h1 { flex: 1; margin: 0 0 0 4px; font: bold 17px Consolas, monospace; }
+.icono { width: 32px; height: 30px; padding: 0; display: grid; place-items: center; }
+#estado { border: 0; border-radius: 0; text-align: left; padding: 5px 12px; font-size: 12px; background: var(--hundido); color: var(--suave); border-top: 1px solid var(--linea); }
+#estado.bien { color: #86c98b; }
+#estado.mal { color: #fff; background: #7a2e2e; }
+nav { display: grid; grid-template-columns: repeat(6, 1fr); background: var(--hundido); }
+nav button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0 5px; border: 0; border-radius: 0; background: var(--hundido); color: var(--suave); font-size: 11px; }
+nav button svg { width: 22px; height: 22px; }
+nav button.on { background: var(--panel); color: #fff; box-shadow: inset 0 2px var(--marca); }
+#panel { flex: 1; overflow: auto; padding: 12px; min-height: 0; }
+#ficha { flex: none; max-height: 42%; overflow: auto; padding: 10px 12px; border-top: 2px solid #000; background: #191919; }
+
+.explica { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--linea); line-height: 1.5; }
+.explica b { display: block; margin-top: 10px; color: #fff; }
+.explica p { margin: 2px 0 0; color: #b4b4b4; }
+.fila { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 5px 0; }
+.campo { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; margin: 4px 0; }
+.dato { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 6px; margin: 4px 0; }
+.dato > span:first-child, .suave { color: var(--suave); }
+.suave { font-size: 12px; line-height: 1.45; }
+.botones { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 5px 0; }
+.herramientas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.herramientas button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0 5px; font-size: 11px; }
+.herramientas button svg { width: 22px; height: 22px; }
+.lista { max-height: 300px; overflow: auto; background: var(--hundido); border: 1px solid #000; }
+.item { display: flex; align-items: center; gap: 7px; padding: 4px 8px; cursor: pointer; }
+.item:hover { background: #242424; }
+.item.on { background: #3d3720; }
+.item.hijo { padding-left: 30px; }
+.item .nombre { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .plegar { width: 16px; min-height: 0; padding: 0; border: 0; background: none; color: var(--suave); font-family: Consolas, monospace; }
+.sw { width: 11px; height: 11px; flex: none; display: inline-block; border: 1px solid #000; }
+.chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 2px 1px 8px; background: var(--campo); border: 1px solid var(--linea); }
+.chip button { min-height: 0; padding: 0 5px; border: 0; background: none; color: var(--suave); }
+details { margin-top: 10px; }
+summary { cursor: pointer; font: bold 13px Consolas, monospace; margin-bottom: 4px; }
+table { border-collapse: collapse; width: 100%; }
+td { border-bottom: 1px solid var(--linea); padding: 5px 6px; vertical-align: top; }
+td:first-child { white-space: nowrap; font-family: Consolas, monospace; color: var(--marca); }
+
+main { flex: 1; position: relative; min-width: 0; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.flota { position: absolute; background: #1c1c1cee; border: 1px solid #000; }
+#zoom { left: 10px; top: 10px; display: flex; flex-direction: column; }
+#zoom button { width: 32px; height: 32px; padding: 0; border: 0; border-bottom: 1px solid #000; font-size: 17px; }
+#hud { left: 10px; top: 124px; padding: 6px 9px; font: 12px/1.5 Consolas, monospace; white-space: pre; pointer-events: none; min-width: 150px; }
+#vistas { right: 10px; top: 10px; display: flex; }
+#vistas button { border: 0; border-radius: 0; padding: 5px 12px; }
+#leyenda { right: 10px; top: 52px; padding: 6px 4px; max-height: 60%; overflow: auto; min-width: 150px; display: none; }
+#modo { left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 7px 14px; white-space: nowrap; max-width: calc(100% - 20px); overflow: hidden; }
+#modo b { font: bold 13px Consolas, monospace; color: var(--marca); text-transform: uppercase; }
+#modo kbd { font: 11px Consolas, monospace; border: 1px solid #555; padding: 0 5px; border-radius: 2px; }
+#modo span span { color: var(--suave); }
+#etiqueta { position: absolute; display: none; padding: 6px 9px; background: #101010f2; border: 1px solid #000; font-size: 12px; white-space: pre; pointer-events: none; z-index: 2; }
+#aviso { position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%); display: none; padding: 8px 14px; background: #232323; border: 1px solid #000; border-left: 3px solid #86c98b; white-space: pre-wrap; max-width: 80%; z-index: 3; }
+#aviso.mal { border-left-color: #e06060; }
+
+.velo { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 20px; background: #000c; z-index: 10; }
+.velo.visible { display: flex; }
+.ventana { width: min(560px, 100%); max-height: 100%; overflow: auto; padding: 22px; background: var(--panel); border: 1px solid #000; }
+.ventana h2 { margin: 0 0 4px; font: bold 18px Consolas, monospace; }
+.zona { margin: 14px 0; padding: 14px; border: 1px dashed #666; background: var(--hundido); }
+.archivo { display: grid; grid-template-columns: 48px 110px 1fr; padding: 3px 0; font-family: Consolas, monospace; font-size: 12px; }
+#soltar { position: fixed; inset: 0; display: none; border: 3px dashed var(--marca); background: #c9a22722; pointer-events: none; z-index: 20; }
+</style>
+</head>
+<body>
+<aside>
+  <header>
+    <h1>Nodes Editor</h1>
+    <button id="bDeshacer" class="icono" title="Deshacer (Ctrl+Z)"></button>
+    <button id="bRehacer" class="icono" title="Rehacer (Ctrl+Y)"></button>
+    <button id="bSumar" class="icono" title="Sumar otro mapa al abierto"></button>
+    <button id="bAbrir" class="icono" title="Abrir archivos"></button>
+    <button id="bGuardar" class="icono" title="Guardar world.json y towns.json (Ctrl+S)"></button>
+    <button id="bAyuda" class="icono" title="Ayuda"></button>
+  </header>
+  <button id="estado"></button>
+  <nav id="pestanas"></nav>
+  <div id="panel"></div>
+  <div id="ficha"></div>
+</aside>
+<main>
+  <canvas id="map"></canvas>
+  <div id="zoom" class="flota"><button id="zMas" title="Acercar">+</button><button id="zMenos" title="Alejar">&minus;</button><button id="zTodo" title="Ver todo el mapa" class="icono"></button></div>
+  <div id="hud" class="flota"></div>
+  <div id="vistas" class="flota"></div>
+  <div id="leyenda" class="flota"></div>
+  <div id="modo" class="flota"></div>
+  <div id="etiqueta"></div>
+  <div id="aviso"></div>
+</main>
+<input type="file" id="file" multiple hidden>
+<div id="inicio" class="velo"></div>
+<div id="ayuda" class="velo"></div>
+<div id="soltar"></div>
+
+__CORE__
+
+<script id="ui">
+__UI__
+</script>
+</body>
+</html>
